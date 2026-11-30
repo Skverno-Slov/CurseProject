@@ -38,11 +38,71 @@ namespace Signal.ViewModels
         AnnotationItemViewModel? selectedAnnotation;
         [ObservableProperty]
         string statusMessage = string.Empty;
+        [ObservableProperty]
+        [NotifyCanExecuteChangedFor(nameof(ApplyConfigToAgentCommand))]
+        string agentConfigFolderPath = string.Empty;
 
         public JsonConfigPageViewModel(TopLevel? topLevel)
         {
             this.topLevel = topLevel;
+            RefreshAgentConfigFolderPath();
+
+            var weakThis = new WeakReference<JsonConfigPageViewModel>(this);
+            void OnSettingsChanged()
+            {
+                if (weakThis.TryGetTarget(out var vm))
+                    vm.RefreshAgentConfigFolderPath();
+                else
+                    SettingsService.SettingsChanged -= OnSettingsChanged;
+            }
+            SettingsService.SettingsChanged += OnSettingsChanged;
+
             LoadConfig();
+        }
+
+        private void RefreshAgentConfigFolderPath()
+        {
+            AgentConfigFolderPath = SettingsService.Load().AgentConfigFolderPath?.Trim() ?? string.Empty;
+        }
+
+        private bool CanApplyConfigToAgent() => !string.IsNullOrWhiteSpace(AgentConfigFolderPath);
+
+        [RelayCommand(CanExecute = nameof(CanApplyConfigToAgent))]
+        private void ApplyConfigToAgent()
+        {
+            try
+            {
+                SyncAnnotationsToDictionary();
+                SaveConfig();
+
+                if (string.IsNullOrWhiteSpace(AgentConfigFolderPath))
+                {
+                    StatusMessage = "Укажите путь к папке конфига агента в настройках";
+                    return;
+                }
+
+                var configuredPath = AgentConfigFolderPath.Trim();
+                string targetFilePath = string.Equals(Path.GetExtension(configuredPath), ".json", StringComparison.OrdinalIgnoreCase)
+                    ? configuredPath
+                    : Path.Combine(configuredPath, "devices.json");
+
+                string fullTargetPath = Path.GetFullPath(targetFilePath);
+                string? targetDirectory = Path.GetDirectoryName(fullTargetPath);
+
+                if (string.IsNullOrWhiteSpace(targetDirectory) || !Directory.Exists(targetDirectory))
+                {
+                    StatusMessage = $"Ошибка: папка агента не найдена ({targetDirectory ?? configuredPath})";
+                    return;
+                }
+
+                string json = JsonSerializer.Serialize(Devices.ToList(), jsonOptions);
+                File.WriteAllText(fullTargetPath, json);
+                StatusMessage = $"Конфиг применён в агента: {fullTargetPath}";
+            }
+            catch (Exception ex)
+            {
+                StatusMessage = $"Ошибка применения конфига: {ex.Message}";
+            }
         }
 
         partial void OnSelectedDeviceChanged(DeviceConfig? value)

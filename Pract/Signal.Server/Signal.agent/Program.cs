@@ -28,49 +28,8 @@ class Program
             Timeout = TimeSpan.FromSeconds(10)
         };
 
-        var configManager = new AgentConfigurationManager(httpClient);
+        var configManager = new AgentConfigurationManager();
         var offlineQueue = new OfflineTelemetryQueue("telemetry_queue.jsonl");
-
-        // Поддержка CLI-аргументов или интерактивного выбора режима синхронизации конфигурации
-        if (args.Contains("--pull-config"))
-        {
-            await configManager.PullConfigFromServerAsync("devices.json");
-        }
-        else if (args.Contains("--push-config"))
-        {
-            await configManager.PushConfigToServerAsync("devices.json");
-        }
-        else if (args.Length >= 2 && args[0] == "--import-file")
-        {
-            await configManager.ImportExternalConfigAsync(args[1], "devices.json");
-        }
-        else if (args.Length >= 2 && args[0] == "--export-file")
-        {
-            await configManager.ExportConfigToFileAsync("devices.json", args[1]);
-        }
-        else
-        {
-            Console.WriteLine("Выберите действие при запуске: [Enter] Обычный запуск | [1] Загрузить конфиг с сервера | [2] Выгрузить локальный конфиг на сервер | [3] Экспорт в файл | [4] Импорт из файла");
-            string? choice = Console.ReadLine()?.Trim();
-            if (choice == "1")
-                await configManager.PullConfigFromServerAsync("devices.json");
-            else if (choice == "2")
-                await configManager.PushConfigToServerAsync("devices.json");
-            else if (choice == "3")
-            {
-                Console.Write("Укажите путь для экспорта JSON: ");
-                var target = Console.ReadLine()?.Trim();
-                if (!string.IsNullOrEmpty(target))
-                    await configManager.ExportConfigToFileAsync("devices.json", target);
-            }
-            else if (choice == "4")
-            {
-                Console.Write("Укажите путь к импортируемому JSON: ");
-                var source = Console.ReadLine()?.Trim();
-                if (!string.IsNullOrEmpty(source))
-                    await configManager.ImportExternalConfigAsync(source, "devices.json");
-            }
-        }
 
         IHostBuilder hostBuilder = Host.CreateDefaultBuilder(args)
             .ConfigureServices((hostContext, services) =>
@@ -85,9 +44,8 @@ class Program
     }
 }
 
-public class AgentConfigurationManager(HttpClient httpClient)
+public class AgentConfigurationManager
 {
-    private readonly HttpClient _httpClient = httpClient;
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
@@ -101,12 +59,15 @@ public class AgentConfigurationManager(HttpClient httpClient)
         {
             if (!File.Exists(filePath))
             {
-                Console.WriteLine($"[КОНФИГ] Локальный файл {filePath} не найден. Пробуем получить с сервера...");
-                var pulled = await PullConfigFromServerAsync(filePath);
-                return pulled;
+                Console.WriteLine($"[КОНФИГ] Локальный файл {filePath} не найден. Создаём пустой список устройств...");
+                await File.WriteAllTextAsync(filePath, "[]");
+                return new List<DeviceConfig>();
             }
 
             string jsonString = await File.ReadAllTextAsync(filePath);
+            if (string.IsNullOrWhiteSpace(jsonString))
+                return new List<DeviceConfig>();
+
             var devices = JsonSerializer.Deserialize<List<DeviceConfig>>(jsonString, _jsonOptions);
             return devices ?? new List<DeviceConfig>();
         }
@@ -115,90 +76,6 @@ public class AgentConfigurationManager(HttpClient httpClient)
             Console.WriteLine($"[ОШИБКА] Ошибка чтения конфигурации {filePath}: {ex.Message}");
             return new List<DeviceConfig>();
         }
-    }
-
-    public async Task<List<DeviceConfig>> PullConfigFromServerAsync(string targetFilePath = "devices.json")
-    {
-        try
-        {
-            var serverDevices = await _httpClient.GetFromJsonAsync<List<DeviceConfig>>("api/equipment/agent-config", _jsonOptions);
-            if (serverDevices != null && serverDevices.Count > 0)
-            {
-                // Сохраняем локальные логины/пароли Telnet, если они уже были в локальном файле
-                if (File.Exists(targetFilePath))
-                {
-                    var existing = JsonSerializer.Deserialize<List<DeviceConfig>>(await File.ReadAllTextAsync(targetFilePath), _jsonOptions) ?? new();
-                    foreach (var dev in serverDevices)
-                    {
-                        var match = existing.FirstOrDefault(x => x.Ip == dev.Ip);
-                        if (match != null)
-                        {
-                            dev.Login ??= match.Login;
-                            dev.Password ??= match.Password;
-                        }
-                    }
-                }
-
-                string json = JsonSerializer.Serialize(serverDevices, _jsonOptions);
-                await File.WriteAllTextAsync(targetFilePath, json);
-                Console.WriteLine($"[КОНФИГ] Конфигурация ({serverDevices.Count} устр.) успешно загружена с сервера в {targetFilePath}");
-                return serverDevices;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[ОШИБКА] Не удалось получить конфигурацию с сервера: {ex.Message}");
-        }
-        return new List<DeviceConfig>();
-    }
-
-    public async Task<bool> PushConfigToServerAsync(string sourceFilePath = "devices.json")
-    {
-        try
-        {
-            if (!File.Exists(sourceFilePath))
-            {
-                Console.WriteLine($"[ОШИБКА] Файл {sourceFilePath} не существует для выгрузки.");
-                return false;
-            }
-
-            var devices = await LoadLocalConfigAsync(sourceFilePath);
-            var response = await _httpClient.PostAsJsonAsync("api/equipment/agent-config", devices, _jsonOptions);
-            if (response.IsSuccessStatusCode)
-            {
-                Console.WriteLine($"[КОНФИГ] Локальная конфигурация ({devices.Count} устр.) успешно выгружена в БД сервера (equipment_command).");
-                return true;
-            }
-            Console.WriteLine($"[ОШИБКА] Сервер вернул статус {response.StatusCode} при выгрузке конфигурации.");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[ОШИБКА] Не удалось выгрузить конфигурацию на сервер: {ex.Message}");
-        }
-        return false;
-    }
-
-    public async Task ExportConfigToFileAsync(string sourceFilePath, string exportFilePath)
-    {
-        var devices = await LoadLocalConfigAsync(sourceFilePath);
-        var dir = Path.GetDirectoryName(exportFilePath);
-        if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-        await File.WriteAllTextAsync(exportFilePath, JsonSerializer.Serialize(devices, _jsonOptions));
-        Console.WriteLine($"[КОНФИГ] Конфигурация экспортирована в файл: {exportFilePath}");
-    }
-
-    public async Task ImportExternalConfigAsync(string importFilePath, string targetFilePath = "devices.json")
-    {
-        if (!File.Exists(importFilePath))
-        {
-            Console.WriteLine($"[ОШИБКА] Импортируемый файл не найден: {importFilePath}");
-            return;
-        }
-        string raw = await File.ReadAllTextAsync(importFilePath);
-        var devices = JsonSerializer.Deserialize<List<DeviceConfig>>(raw, _jsonOptions) ?? new List<DeviceConfig>();
-        await File.WriteAllTextAsync(targetFilePath, JsonSerializer.Serialize(devices, _jsonOptions));
-        Console.WriteLine($"[КОНФИГ] Импортировано устройств: {devices.Count} в {targetFilePath}");
-        await PushConfigToServerAsync(targetFilePath);
     }
 }
 
@@ -251,7 +128,6 @@ public class OfflineTelemetryQueue(string queueFilePath = "telemetry_queue.jsonl
                 catch { }
             }
 
-            // Сортируем строго по хронологии снятия показаний
             allCached = allCached.OrderBy(x => x.WriteDateTime ?? DateTime.MinValue).ToList();
 
             int sentCount = 0;
@@ -261,7 +137,6 @@ public class OfflineTelemetryQueue(string queueFilePath = "telemetry_queue.jsonl
                 var response = await httpClient.PostAsJsonAsync("api/equipment/logs/batch", batch);
                 if (!response.IsSuccessStatusCode)
                 {
-                    // Сохраняем неотправленный остаток обратно на диск
                     var remaining = allCached.Skip(sentCount).Select(x => JsonSerializer.Serialize(x));
                     await File.WriteAllLinesAsync(_queueFilePath, remaining, Encoding.UTF8);
                     return;
@@ -312,18 +187,27 @@ public class NetworkPollingService(
 
     private async Task PollDeviceAsync(DeviceConfig device)
     {
+        string endpoint = device.Ip?.Trim() ?? string.Empty;
+        var (host, port) = ParseHostAndPort(endpoint, 23);
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            Console.WriteLine("[ОШИБКА] Не указан адрес устройства в конфигурации.");
+            return;
+        }
+
         using var tcpClient = new TcpClient();
         try
         {
             tcpClient.ReceiveTimeout = 5000;
             tcpClient.SendTimeout = 5000;
 
-            var connectTask = tcpClient.ConnectAsync(device.Ip, 23);
+            var connectTask = tcpClient.ConnectAsync(host, port);
             if (await Task.WhenAny(connectTask, Task.Delay(5000)) != connectTask)
             {
-                Console.WriteLine($"[ОШИБКА] Таймаут подключения к IP {device.Ip}");
+                Console.WriteLine($"[ОШИБКА] Таймаут подключения к {host}:{port}");
                 return;
             }
+            await connectTask;
 
             using var stream = tcpClient.GetStream();
             using var reader = new StreamReader(stream, Encoding.ASCII);
@@ -340,7 +224,7 @@ public class NetworkPollingService(
             string response = await ReadUntilTimeoutOrTokenAsync(reader, prompt);
             if (!response.Contains(prompt))
             {
-                Console.WriteLine($"[ОШИБКА] Не удалось войти в CLI на {device.Ip}. Неверный логин/пароль");
+                Console.WriteLine($"[ОШИБКА] Не удалось войти в CLI на {host}:{port}. Неверный логин/пароль");
                 return;
             }
 
@@ -352,11 +236,11 @@ public class NetworkPollingService(
                 string cleanedResult = ExtractValueFromResponse(rawResult);
                 string finalValue = ProcessValue(cleanedResult, param);
 
-                Console.WriteLine($"IP: {device.Ip} | Команда: {param.Command} | Итог: {finalValue}");
+                Console.WriteLine($"IP: {endpoint} | Команда: {param.Command} | Итог: {finalValue}");
 
                 var logDto = new CreateReadingLogDto
                 {
-                    IpAddress = device.Ip,
+                    IpAddress = endpoint,
                     ReadingTypeIdentifier = param.Name,
                     Value = finalValue,
                     WriteDateTime = DateTime.UtcNow
@@ -371,13 +255,12 @@ public class NetworkPollingService(
                     }
                     else
                     {
-                        // Если связь есть, попутно досылаем старые пакеты из очереди
                         await _offlineQueue.FlushIfAvailableAsync(_httpClient);
                     }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"[СЕТЬ НЕДОСТУПНА] IP: {device.Ip} | Перевод пакета {param.Name}={finalValue} в локальную очередь ({ex.Message})");
+                    Console.WriteLine($"[СЕТЬ НЕДОСТУПНА] IP: {endpoint} | Перевод пакета {param.Name}={finalValue} в локальную очередь ({ex.Message})");
                     await _offlineQueue.EnqueueAsync(logDto);
                 }
             }
@@ -387,8 +270,49 @@ public class NetworkPollingService(
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ОШИБКА] Исключение при опросе {device.Ip}: {ex.Message}");
+            Console.WriteLine($"[ОШИБКА] Исключение при опросе {host}:{port}: {ex.Message}");
         }
+    }
+
+    private static (string Host, int Port) ParseHostAndPort(string? endpoint, int defaultPort = 23)
+    {
+        if (string.IsNullOrWhiteSpace(endpoint))
+            return (string.Empty, defaultPort);
+
+        string value = endpoint.Trim();
+
+        if (value.StartsWith('['))
+        {
+            int closingBracket = value.IndexOf(']');
+            if (closingBracket > 1)
+            {
+                string ipv6Host = value[1..closingBracket].Trim();
+                string rest = value[(closingBracket + 1)..].Trim();
+                if (rest.StartsWith(':') &&
+                    int.TryParse(rest[1..], out int parsedIpv6Port) &&
+                    parsedIpv6Port is >= 1 and <= 65535)
+                {
+                    return (ipv6Host, parsedIpv6Port);
+                }
+                return (ipv6Host, defaultPort);
+            }
+        }
+
+        int firstColon = value.IndexOf(':');
+        int lastColon = value.LastIndexOf(':');
+        if (firstColon > 0 && firstColon == lastColon)
+        {
+            string host = value[..firstColon].Trim();
+            string portPart = value[(firstColon + 1)..].Trim();
+
+            if (int.TryParse(portPart, out int parsedPort) && parsedPort is >= 1 and <= 65535)
+                return (host, parsedPort);
+
+            if (string.IsNullOrEmpty(portPart))
+                return (host, defaultPort);
+        }
+
+        return (value, defaultPort);
     }
 
     private async Task<string> ReadUntilTimeoutOrTokenAsync(StreamReader reader, string token)

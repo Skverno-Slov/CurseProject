@@ -1,8 +1,8 @@
 [
   {
     "Ip": "192.168.100.192",
-    "Login": null,
-    "Password": null,
+    "Login": "comtech",
+    "Password": "comtech",
     "Params": [
       {
         "Command": "<0000/ber?",
@@ -44,6 +44,49 @@
   },
   {
     "Ip": "Some IP",
+    "Login": "test",
+    "Password": "test",
+    "Params": [
+      {
+        "Command": "cmd?",
+        "Name": "new_param",
+        "Uncorrect": null,
+        "Annotations": null
+      }
+    ]
+  },
+  {
+    "Ip": "Some IP",
+    "Login": "test",
+    "Password": "test",
+    "Params": []
+  },
+  {
+    "Ip": "Some IP",
+    "Login": "test",
+    "Password": "test",
+    "Params": []
+  },
+  {
+    "Ip": "Some IP",
+    "Login": "test",
+    "Password": "test",
+    "Params": []
+  },
+  {
+    "Ip": "0.0.0.0",
+    "Login": null,
+    "Password": null,
+    "Params": []
+  },
+  {
+    "Ip": "0.0.0.1",
+    "Login": null,
+    "Password": null,
+    "Params": []
+  },
+  {
+    "Ip": "12312312312",
     "Login": null,
     "Password": null,
     "Params": [
@@ -56,9 +99,40 @@
     ]
   },
   {
-    "Ip": "0.0.0.1",
-    "Login": null,
-    "Password": null,
+    "Ip": "127.0.0.1:23",
+    "Login": "comtech",
+    "Password": "comtech",
+    "Params": [
+      {
+        "Command": "<0000/EBN?",
+        "Name": "ebn",
+        "Uncorrect": "99.9",
+        "Annotations": null
+      },
+      {
+        "Command": "<0000/TMP?",
+        "Name": "tmp",
+        "Uncorrect": null,
+        "Annotations": null
+      },
+      {
+        "Command": "<0000/ber?",
+        "Name": "ber",
+        "Uncorrect": "99999",
+        "Annotations": null
+      },
+      {
+        "Command": "<0000/TTC?",
+        "Name": "ttc",
+        "Uncorrect": null,
+        "Annotations": null
+      }
+    ]
+  },
+  {
+    "Ip": "127.0.0.1",
+    "Login": "comtech",
+    "Password": "comtech",
     "Params": []
   }
 ]

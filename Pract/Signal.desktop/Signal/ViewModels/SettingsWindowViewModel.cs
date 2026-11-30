@@ -3,7 +3,6 @@ using CommunityToolkit.Mvvm.Input;
 using Signal.Models;
 using Signal.Services;
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Threading.Tasks;
 
@@ -17,6 +16,8 @@ namespace Signal.ViewModels
         string port = "";
         [ObservableProperty]
         bool useHttps = true;
+        [ObservableProperty]
+        string agentConfigFolderPath = string.Empty;
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(SaveSettingsCommand))]
         bool isConnected;
@@ -32,6 +33,7 @@ namespace Signal.ViewModels
         string savedAddress;
         string savedPort;
         bool savedUseHttps;
+        string savedAgentConfigFolderPath;
 
         public SettingsWindowViewModel()
         {
@@ -39,10 +41,15 @@ namespace Signal.ViewModels
             savedAddress = settings.Address;
             savedPort = settings.Port;
             savedUseHttps = settings.UseHttps;
+            savedAgentConfigFolderPath = settings.AgentConfigFolderPath ?? string.Empty;
+
             Address = savedAddress;
             Port = savedPort;
             UseHttps = savedUseHttps;
-            IsConnected = IsSaved = Address == savedAddress && Port == savedPort && UseHttps == savedUseHttps;
+            AgentConfigFolderPath = savedAgentConfigFolderPath;
+
+            IsConnected = Address == savedAddress && Port == savedPort && UseHttps == savedUseHttps;
+            UpdateSavedState();
         }
 
         void ValidateInput()
@@ -66,7 +73,16 @@ namespace Signal.ViewModels
                 IsDataCorrect = false;
             }
 
-            IsSaved = IsConnected = Port == savedPort && Address == savedAddress && UseHttps == savedUseHttps;
+            IsConnected = Port == savedPort && Address == savedAddress && UseHttps == savedUseHttps;
+            UpdateSavedState();
+        }
+
+        void UpdateSavedState()
+        {
+            IsSaved = Port == savedPort
+                && Address == savedAddress
+                && UseHttps == savedUseHttps
+                && (AgentConfigFolderPath?.Trim() ?? string.Empty) == savedAgentConfigFolderPath;
         }
 
         [RelayCommand]
@@ -85,7 +101,8 @@ namespace Signal.ViewModels
             {
                 Address = Address,
                 Port = Port,
-                UseHttps = UseHttps
+                UseHttps = UseHttps,
+                AgentConfigFolderPath = AgentConfigFolderPath?.Trim() ?? string.Empty
             };
             SettingsService.Save(settings);
             ApiService.Instance.ConfigureClient();
@@ -94,12 +111,15 @@ namespace Signal.ViewModels
             savedAddress = loaded.Address;
             savedPort = loaded.Port;
             savedUseHttps = loaded.UseHttps;
+            savedAgentConfigFolderPath = loaded.AgentConfigFolderPath ?? string.Empty;
+            AgentConfigFolderPath = savedAgentConfigFolderPath;
 
-            IsSaved = Address == savedAddress && Port == savedPort && UseHttps == savedUseHttps;
+            UpdateSavedState();
         }
 
         partial void OnAddressChanged(string value) => ValidateInput();
         partial void OnPortChanged(string value) => ValidateInput();
         partial void OnUseHttpsChanged(bool value) => ValidateInput();
+        partial void OnAgentConfigFolderPathChanged(string value) => UpdateSavedState();
     }
 }

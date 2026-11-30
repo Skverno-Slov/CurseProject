@@ -31,6 +31,11 @@
         "Name": "userLogin",
         "Type": "System.String",
         "IsRequired": false
+      },
+      {
+        "Name": "ipAddress",
+        "Type": "System.String",
+        "IsRequired": false
       }
     ],
     "ReturnTypes": [

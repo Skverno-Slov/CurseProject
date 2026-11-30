@@ -1,8 +1,6 @@
 ﻿using Signal.Models;
 using System;
-using System.Collections.Generic;
 using System.IO;
-using System.Text;
 using System.Text.Json;
 
 namespace Signal.Services
@@ -19,6 +17,8 @@ namespace Signal.Services
 
         private static readonly string FilePath = Path.Combine(FolderPath, FileName);
 
+        public static event Action? SettingsChanged;
+
         public static void Save(NetworkSettings settings)
         {
             try
@@ -26,11 +26,13 @@ namespace Signal.Services
                 Directory.CreateDirectory(FolderPath);
                 string json = JsonSerializer.Serialize(settings, new JsonSerializerOptions { WriteIndented = true });
                 File.WriteAllText(FilePath, json);
+                SettingsChanged?.Invoke();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
             }
         }
+
         public static NetworkSettings Load()
         {
             try
@@ -41,9 +43,9 @@ namespace Signal.Services
                 string json = File.ReadAllText(FilePath);
                 return JsonSerializer.Deserialize<NetworkSettings>(json) ?? new NetworkSettings();
             }
-            catch (Exception ex)
+            catch (Exception)
             {
-                return new NetworkSettings(); 
+                return new NetworkSettings();
             }
         }
     }

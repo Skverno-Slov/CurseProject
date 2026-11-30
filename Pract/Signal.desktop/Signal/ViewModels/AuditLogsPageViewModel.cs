@@ -33,6 +33,9 @@ namespace Signal.ViewModels
         [ObservableProperty]
         private string? userLoginFilter;
 
+        [ObservableProperty]
+        private string? ipAddressFilter;
+
         [RelayCommand]
         public async Task LoadAuditLogsAsync()
         {
@@ -41,7 +44,8 @@ namespace Signal.ViewModels
                 PageSize,
                 EntityFilter,
                 ActionFilter,
-                UserLoginFilter);
+                UserLoginFilter,
+                IpAddressFilter);
 
             if (response is not null)
             {
@@ -72,6 +76,7 @@ namespace Signal.ViewModels
             EntityFilter = string.Empty;
             ActionFilter = string.Empty;
             UserLoginFilter = string.Empty;
+            IpAddressFilter = string.Empty;
             CurrentPage = 1;
             await LoadAuditLogsAsync();
         }

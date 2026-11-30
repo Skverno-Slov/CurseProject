@@ -8,14 +8,15 @@
 			 x:DataType="vm:JsonConfigPageViewModel"
              Loaded="JsonConfigPage_Loaded">
 	<DockPanel Margin="15">
-		<StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,15">
-			<Button Content="Сохранить" Command="{Binding SaveConfigCommand}" Classes="accent"/>
-			<Button Content="Экспортировать" Command="{Binding ExportConfigCommand}"/>
-			<Button Content="Импортировать" Command="{Binding ImportConfigCommand}"/>
-			<Button Content="Загрузить на сервер" Command="{Binding UploadToServerCommand}"/>
-			<Button Content="Импорт с сервера" Command="{Binding ImportFromServerCommand}"/>
-			<TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="Gray" Margin="10,0,0,0"/>
-		</StackPanel>
+		<WrapPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,10">
+			<Button Content="Сохранить" Command="{Binding SaveConfigCommand}" Classes="accent" Margin="0,0,8,6"/>
+			<Button Content="Применить конфиг" Command="{Binding ApplyConfigToAgentCommand}" Margin="0,0,8,6"/>
+			<Button Content="Экспортировать" Command="{Binding ExportConfigCommand}" Margin="0,0,8,6"/>
+			<Button Content="Импортировать" Command="{Binding ImportConfigCommand}" Margin="0,0,8,6"/>
+			<Button Content="Загрузить на сервер" Command="{Binding UploadToServerCommand}" Margin="0,0,8,6"/>
+			<Button Content="Импорт с сервера" Command="{Binding ImportFromServerCommand}" Margin="0,0,8,6"/>
+			<TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="Gray" Margin="6,0,0,6"/>
+		</WrapPanel>
 
 		<Grid Grid.Row="1" ColumnDefinitions="*, 1.2*, *">
 

@@ -22,6 +22,12 @@
                          Watermark="Например: 8080"/>
 			</StackPanel>
 
+			<StackPanel>
+				<TextBlock Text="Путь к папке конфига агента:" Margin="0,0,0,5" FontWeight="SemiBold"/>
+				<TextBox Text="{Binding AgentConfigFolderPath, Mode=TwoWay}"
+                         Watermark="Например: C:\Signal\Agent"/>
+			</StackPanel>
+
 			<ToggleSwitch IsChecked="{Binding UseHttps, Mode=TwoWay}"
                           OnContent="Использовать HTTPS"
                           OffContent="Использовать HTTP"/>

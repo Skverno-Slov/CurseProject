@@ -18,9 +18,10 @@ public class AuditController(AuditLogService auditLogService) : ControllerBase
         [FromQuery] int pageSize = 15,
         [FromQuery] string? entityName = null,
         [FromQuery] string? action = null,
-        [FromQuery] string? userLogin = null)
+        [FromQuery] string? userLogin = null,
+        [FromQuery] string? ipAddress = null)
     {
-        var result = await auditLogService.GetAuditLogsAsync(page, pageSize, entityName, action, userLogin);
+        var result = await auditLogService.GetAuditLogsAsync(page, pageSize, entityName, action, userLogin, ipAddress);
         return Ok(result);
     }
 }

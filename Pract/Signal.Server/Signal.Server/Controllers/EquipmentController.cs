@@ -22,7 +22,7 @@ public class EquipmentController(EquipmentService equipmentService, AuditLogServ
         return int.TryParse(sub, out int id) ? id : null;
     }
 
-    private string? GetClientIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
+    private string? GetClientIp() => AuditLogService.ResolveClientIp(HttpContext);
 
     [Authorize]
     [HttpGet("{serialNumber}/logs")]

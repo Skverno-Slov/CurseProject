@@ -303,13 +303,13 @@ namespace Signal.Services
             }
         }
 
-        // === Журнал действий администратора (Этап 3) ===
         public async Task<PagedAuditLogsResponse?> GetAuditLogsAsync(
             int page = 1,
             int pageSize = 15,
             string? entityName = null,
             string? action = null,
-            string? userLogin = null)
+            string? userLogin = null,
+            string? ipAddress = null)
         {
             try
             {
@@ -320,6 +320,8 @@ namespace Signal.Services
                     query += $"&action={Uri.EscapeDataString(action)}";
                 if (!string.IsNullOrWhiteSpace(userLogin))
                     query += $"&userLogin={Uri.EscapeDataString(userLogin)}";
+                if (!string.IsNullOrWhiteSpace(ipAddress))
+                    query += $"&ipAddress={Uri.EscapeDataString(ipAddress)}";
 
                 return await client.GetFromJsonAsync<PagedAuditLogsResponse>(query);
             }

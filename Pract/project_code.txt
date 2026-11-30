@@ -260,6 +260,14 @@ Signal.Server/
       ParamConfig.cs
     Program.cs
     Signal.agent.csproj
+  Signal.ModemEmulator/
+    Models/
+      ModemConfig.cs
+    Services/
+      ModemStateService.cs
+      TelnetModemServer.cs
+    Program.cs
+    Signal.ModemEmulator.csproj
   Signal.Server/
     Controllers/
       AuditController.cs
@@ -516,6 +524,7 @@ Signal
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="VcsDirectoryMappings">
+    <mapping directory="$PROJECT_DIR$/../.." vcs="Git" />
     <mapping directory="$PROJECT_DIR$/.." vcs="Git" />
   </component>
 </project>
@@ -3648,6 +3657,7 @@ kC6wPsSRx00dgfT22yQgGTWL59heuRZZKX7nd0HO5U4=
     <domain-config cleartextTrafficPermitted="true">
         <!--TODO: реальный сертификат-->
         <domain includeSubdomains="false">10.175.173.134</domain>
+        <domain includeSubdomains="false">localhost</domain>
 
         <trust-anchors>
             <certificates src="@raw/signal" />
@@ -3945,6 +3955,8 @@ plugins {
 
 android {
     namespace = "com.rtsr.signal"
+     //Ужас compileSdk = 36
+
     compileSdk {
         version = release(36)
     }
@@ -4045,6 +4057,7 @@ zipStorePath=wrapper/dists
 
 <file path="Signal.Andriod/gradle/libs.versions.toml">
 [versions]
+old = "8.10.0"
 agp = "9.0.1"
 converterGsonVersion = "3.0.0"
 coreKtx = "1.18.0"
@@ -8466,7 +8479,6 @@ public class NetworkPollingService(
     {
         while (!stoppingToken.IsCancellationRequested)
         {
-            // Перед новым циклом опроса пробуем дослать накопленный офлайн-кэш
             await _offlineQueue.FlushIfAvailableAsync(_httpClient);
 
             List<DeviceConfig> devices = await _configManager.LoadLocalConfigAsync("devices.json");
@@ -8627,6 +8639,750 @@ public class NetworkPollingService(
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.8" />
     <PackageReference Include="Telnet" Version="0.13.1" />
   </ItemGroup>
+
+</Project>
+</file>
+
+<file path="Signal.Server/Signal.ModemEmulator/Models/ModemConfig.cs">
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+
+namespace Signal.ModemEmulator.Models
+{
+    public class ModemConfig
+    {
+        [JsonPropertyName("listenIp")]
+        public string ListenIp { get; set; } = "0.0.0.0";
+
+        [JsonPropertyName("port")]
+        public int Port { get; set; } = 23;
+
+        [JsonPropertyName("modemAddress")]
+        public string ModemAddress { get; set; } = "0000";
+
+        [JsonPropertyName("login")]
+        public string Login { get; set; } = "comtech";
+
+        [JsonPropertyName("password")]
+        public string Password { get; set; } = "comtech";
+
+        [JsonPropertyName("echoInput")]
+        public bool EchoInput { get; set; } = true;
+
+        [JsonPropertyName("autoDrift")]
+        public bool AutoDrift { get; set; } = true;
+
+        [JsonPropertyName("customMetrics")]
+        public Dictionary<string, string> CustomMetrics { get; set; } = new();
+    }
+}
+</file>
+
+<file path="Signal.Server/Signal.ModemEmulator/Services/ModemStateService.cs">
+using System.Globalization;
+using Signal.ModemEmulator.Models;
+
+namespace Signal.ModemEmulator.Services
+{
+    public enum ModemSimulationMode
+    {
+        Normal,
+        NoLock,
+        Warning,
+        Overheat
+    }
+
+    public class ModemStateService
+    {
+        private readonly object _sync = new();
+        private readonly Random _random = new();
+        private readonly Dictionary<string, string> _manualOverrides = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<string, string> _staticMetrics = new(StringComparer.OrdinalIgnoreCase);
+
+        private double _ebn = 12.4;
+        private double _rsl = -47.6;
+        private double _tmp = 30.0;
+        private double _txp = -10.0;
+        private double _berMantissa = 1.4;
+
+        public string ModemAddress { get; }
+        public bool AutoDrift { get; set; }
+        public ModemSimulationMode Mode { get; private set; } = ModemSimulationMode.Normal;
+
+        public ModemStateService(ModemConfig config)
+        {
+            ModemAddress = string.IsNullOrWhiteSpace(config.ModemAddress) ? "0000" : config.ModemAddress.Trim();
+            AutoDrift = config.AutoDrift;
+
+            // Базовые параметры модема Comtech (соответствуют reading_type из pract_db.sql + доп. команды)
+            _staticMetrics["TXO"] = "1";
+            _staticMetrics["TTC"] = "HDB3";
+            _staticMetrics["FLT"] = "00000000";
+            _staticMetrics["LKS"] = "1";
+            _staticMetrics["TXF"] = "14250.000";
+            _staticMetrics["RXF"] = "11450.000";
+            _staticMetrics["SNM"] = "CDM-EMU-0001";
+            _staticMetrics["CID"] = "Comtech CDM-625 Emulator";
+
+            if (config.CustomMetrics != null)
+            {
+                foreach (var kv in config.CustomMetrics)
+                {
+                    if (!string.IsNullOrWhiteSpace(kv.Key))
+                        _manualOverrides[kv.Key.Trim().ToUpperInvariant()] = kv.Value;
+                }
+            }
+        }
+
+        public void SetMode(ModemSimulationMode mode)
+        {
+            lock (_sync)
+            {
+                Mode = mode;
+                _manualOverrides.Clear();
+
+                switch (mode)
+                {
+                    case ModemSimulationMode.Normal:
+                        _ebn = 12.4;
+                        _rsl = -47.6;
+                        _tmp = 30.0;
+                        _txp = -10.0;
+                        _berMantissa = 1.4;
+                        _staticMetrics["TXO"] = "1";
+                        _staticMetrics["TTC"] = "HDB3";
+                        _staticMetrics["FLT"] = "00000000";
+                        _staticMetrics["LKS"] = "1";
+                        break;
+
+                    case ModemSimulationMode.NoLock:
+                        // Состояние без захвата несущей (как на скриншоте: >0000/EBN=99.9)
+                        _ebn = 99.9;
+                        _rsl = -47.8;
+                        _tmp = 30.0;
+                        _staticMetrics["TXO"] = "0";
+                        _staticMetrics["FLT"] = "00010000";
+                        _staticMetrics["LKS"] = "0";
+                        break;
+
+                    case ModemSimulationMode.Warning:
+                        _ebn = 5.2;
+                        _rsl = -62.5;
+                        _tmp = 34.0;
+                        _staticMetrics["TXO"] = "1";
+                        _staticMetrics["FLT"] = "00000100";
+                        _staticMetrics["LKS"] = "1";
+                        break;
+
+                    case ModemSimulationMode.Overheat:
+                        _ebn = 8.1;
+                        _rsl = -51.2;
+                        _tmp = 39.0;
+                        _staticMetrics["TXO"] = "0";
+                        _staticMetrics["FLT"] = "10000000";
+                        _staticMetrics["LKS"] = "1";
+                        break;
+                }
+            }
+        }
+
+        public void SetMetric(string commandCode, string value)
+        {
+            lock (_sync)
+            {
+                var key = commandCode.Trim().ToUpperInvariant();
+                _manualOverrides[key] = value.Trim();
+            }
+        }
+
+        public void ClearOverride(string commandCode)
+        {
+            lock (_sync)
+            {
+                _manualOverrides.Remove(commandCode.Trim().ToUpperInvariant());
+            }
+        }
+
+        public string HandleComtechCommand(string rawCommand)
+        {
+            var trimmed = rawCommand.Trim();
+            if (string.IsNullOrEmpty(trimmed))
+                return string.Empty;
+
+            // Поддерживаем как полный формат "<0000/EBN?", так и сокращённый "0000/EBN?" или "EBN?"
+            var cleaned = trimmed.TrimStart('<', '>');
+            string address = ModemAddress;
+            string body = cleaned;
+
+            int slashIdx = cleaned.IndexOf('/');
+            if (slashIdx > 0)
+            {
+                address = cleaned[..slashIdx].Trim();
+                body = cleaned[(slashIdx + 1)..].Trim();
+            }
+
+            // Команда записи вида <0000/EBN=14.2
+            int eqIdx = body.IndexOf('=');
+            if (eqIdx > 0)
+            {
+                string cmd = body[..eqIdx].Trim().ToUpperInvariant();
+                string newVal = body[(eqIdx + 1)..].Trim();
+                SetMetric(cmd, newVal);
+                return $">{address}/{cmd}={newVal}";
+            }
+
+            // Команда чтения вида <0000/EBN?
+            string queryCmd = body.TrimEnd('?').Trim().ToUpperInvariant();
+            string value = GetMetricValue(queryCmd);
+            return $">{address}/{queryCmd}={value}";
+        }
+
+        public string GetMetricValue(string commandCode)
+        {
+            lock (_sync)
+            {
+                var key = commandCode.Trim().ToUpperInvariant();
+
+                if (_manualOverrides.TryGetValue(key, out var overrideVal))
+                    return overrideVal;
+
+                if (AutoDrift)
+                    ApplySmallDriftLocked();
+
+                return key switch
+                {
+                    "EBN" => Mode == ModemSimulationMode.NoLock
+                        ? "99.9"
+                        : _ebn.ToString("0.0", CultureInfo.InvariantCulture),
+
+                    "BER" => Mode == ModemSimulationMode.NoLock
+                        ? "99.9"
+                        : $"{_berMantissa.ToString("0.0", CultureInfo.InvariantCulture)}E-8",
+
+                    "TMP" => FormatSignedTemp(_tmp),
+
+                    "RSL" => _rsl.ToString("0.0", CultureInfo.InvariantCulture),
+
+                    "TXP" => _txp.ToString("0.0", CultureInfo.InvariantCulture),
+
+                    _ when _staticMetrics.TryGetValue(key, out var staticVal) => staticVal,
+
+                    _ => "n/a"
+                };
+            }
+        }
+
+        public Dictionary<string, string> GetSnapshot()
+        {
+            var keys = new[] { "EBN", "BER", "TMP", "RSL", "TXO", "TTC", "LKS", "FLT", "TXP", "TXF", "RXF" };
+            var snapshot = new Dictionary<string, string>();
+
+            lock (_sync)
+            {
+                bool prevDrift = AutoDrift;
+                AutoDrift = false;
+                try
+                {
+                    foreach (var key in keys)
+                        snapshot[key] = GetMetricValue(key);
+
+                    foreach (var extra in _manualOverrides)
+                    {
+                        if (!snapshot.ContainsKey(extra.Key))
+                            snapshot[extra.Key] = extra.Value;
+                    }
+                }
+                finally
+                {
+                    AutoDrift = prevDrift;
+                }
+            }
+
+            return snapshot;
+        }
+
+        private void ApplySmallDriftLocked()
+        {
+            switch (Mode)
+            {
+                case ModemSimulationMode.Normal:
+                    _ebn = Math.Clamp(_ebn + NextDelta(-0.2, 0.2), 11.2, 13.8);
+                    _rsl = Math.Clamp(_rsl + NextDelta(-0.2, 0.2), -48.5, -46.8);
+                    _tmp = Math.Clamp(_tmp + NextDelta(-0.35, 0.35), 28.5, 31.5);
+                    _berMantissa = Math.Clamp(_berMantissa + NextDelta(-0.2, 0.2), 1.0, 3.5);
+                    break;
+
+                case ModemSimulationMode.NoLock:
+                    _rsl = Math.Clamp(_rsl + NextDelta(-0.2, 0.2), -48.5, -47.0);
+                    _tmp = Math.Clamp(_tmp + NextDelta(-0.25, 0.25), 29.0, 31.5);
+                    break;
+
+                case ModemSimulationMode.Warning:
+                    _ebn = Math.Clamp(_ebn + NextDelta(-0.3, 0.3), 4.2, 6.2);
+                    _rsl = Math.Clamp(_rsl + NextDelta(-0.4, 0.4), -64.0, -61.0);
+                    _tmp = Math.Clamp(_tmp + NextDelta(-0.3, 0.3), 33.2, 35.0);
+                    break;
+
+                case ModemSimulationMode.Overheat:
+                    _ebn = Math.Clamp(_ebn + NextDelta(-0.3, 0.3), 7.0, 9.5);
+                    _rsl = Math.Clamp(_rsl + NextDelta(-0.3, 0.3), -52.5, -50.0);
+                    _tmp = Math.Clamp(_tmp + NextDelta(-0.3, 0.5), 37.5, 42.0);
+                    break;
+            }
+        }
+
+        private double NextDelta(double min, double max)
+            => min + _random.NextDouble() * (max - min);
+
+        private static string FormatSignedTemp(double temp)
+        {
+            int rounded = (int)Math.Round(temp);
+            return rounded >= 0
+                ? $"+{rounded.ToString(CultureInfo.InvariantCulture)}"
+                : rounded.ToString(CultureInfo.InvariantCulture);
+        }
+    }
+}
+</file>
+
+<file path="Signal.Server/Signal.ModemEmulator/Services/TelnetModemServer.cs">
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using Signal.ModemEmulator.Models;
+
+namespace Signal.ModemEmulator.Services
+{
+    public class TelnetModemServer(ModemConfig config, ModemStateService stateService)
+    {
+        private const string CliPrompt = "(Q=Quit) Telnet-->";
+        private readonly ModemConfig _config = config;
+        private readonly ModemStateService _stateService = stateService;
+        private TcpListener? _listener;
+
+        public async Task StartAsync(CancellationToken cancellationToken)
+        {
+            var listenAddress = IPAddress.TryParse(_config.ListenIp, out var parsedIp)
+                ? parsedIp
+                : IPAddress.Any;
+
+            _listener = new TcpListener(listenAddress, _config.Port);
+            _listener.Start();
+
+            Console.WriteLine($"[TELNET] Эмулятор спутникового модема запущен на {listenAddress}:{_config.Port}");
+            Console.WriteLine($"[TELNET] Адрес модема: {_stateService.ModemAddress} | Логин: {_config.Login} | Пароль: {_config.Password}");
+
+            try
+            {
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    var tcpClient = await _listener.AcceptTcpClientAsync(cancellationToken);
+                    _ = Task.Run(() => HandleClientAsync(tcpClient, cancellationToken), cancellationToken);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                // Корректное завершение работы сервера
+            }
+            finally
+            {
+                _listener.Stop();
+            }
+        }
+
+        private async Task HandleClientAsync(TcpClient client, CancellationToken cancellationToken)
+        {
+            var remoteEndPoint = client.Client.RemoteEndPoint?.ToString() ?? "unknown";
+            Console.WriteLine($"[ПОДКЛЮЧЕНИЕ] Клиент подключился: {remoteEndPoint}");
+
+            try
+            {
+                using (client)
+                using (var stream = client.GetStream())
+                {
+                    var reader = new TelnetLineReader(stream);
+
+                    // 1. Приветствие (без символа '=', чтобы не мешать парсерам)
+                    await WriteAsciiAsync(stream, "Comtech CDM-625 Satellite Modem Emulator\r\n", cancellationToken);
+
+                    // 2. Авторизация (строго по протоколу Signal.agent: "Enter name:" -> "Enter password:")
+                    bool authenticated = false;
+                    for (int attempt = 0; attempt < 3; attempt++)
+                    {
+                        await WriteAsciiAsync(stream, "Enter name: ", cancellationToken);
+                        var login = await reader.ReadLineAsync(echo: _config.EchoInput, cancellationToken);
+                        if (login is null) return;
+
+                        await WriteAsciiAsync(stream, "Enter password: ", cancellationToken);
+                        var password = await reader.ReadLineAsync(echo: false, cancellationToken);
+                        if (password is null) return;
+
+                        await WriteAsciiAsync(stream, "\r\n", cancellationToken);
+
+                        if (string.Equals(login.Trim(), _config.Login, StringComparison.Ordinal) &&
+                            string.Equals(password.Trim(), _config.Password, StringComparison.Ordinal))
+                        {
+                            authenticated = true;
+                            break;
+                        }
+
+                        await WriteAsciiAsync(stream, "Invalid login or password\r\n", cancellationToken);
+                        Console.WriteLine($"[АВТОРИЗАЦИЯ] Неудачная попытка входа от {remoteEndPoint} (login='{login.Trim()}')");
+                    }
+
+                    if (!authenticated)
+                    {
+                        await WriteAsciiAsync(stream, "Too many failed attempts. Closing connection.\r\n", cancellationToken);
+                        return;
+                    }
+
+                    Console.WriteLine($"[АВТОРИЗАЦИЯ] Успешный вход: {remoteEndPoint}");
+
+                    // 3. Основной цикл обработки команд Comtech CLI
+                    while (!cancellationToken.IsCancellationRequested && client.Connected)
+                    {
+                        await WriteAsciiAsync(stream, CliPrompt, cancellationToken);
+                        var command = await reader.ReadLineAsync(echo: _config.EchoInput, cancellationToken);
+                        if (command is null) break;
+
+                        command = command.Trim();
+                        if (string.IsNullOrEmpty(command))
+                        {
+                            await WriteAsciiAsync(stream, "\r\n", cancellationToken);
+                            continue;
+                        }
+
+                        if (command.Equals("Q", StringComparison.OrdinalIgnoreCase) ||
+                            command.Equals("QUIT", StringComparison.OrdinalIgnoreCase) ||
+                            command.Equals("EXIT", StringComparison.OrdinalIgnoreCase))
+                        {
+                            await WriteAsciiAsync(stream, "\r\nSession closed.\r\n", cancellationToken);
+                            break;
+                        }
+
+                        string reply = _stateService.HandleComtechCommand(command);
+                        Console.WriteLine($"[CMD] {remoteEndPoint} | Запрос: {command} -> Ответ: {reply}");
+
+                        // Формат ответа строго как на скриншоте:
+                        // (Q=Quit) Telnet--><0000/EBN?
+                        // >0000/EBN=99.9
+                        await WriteAsciiAsync(stream, $"{reply}\r\n", cancellationToken);
+                    }
+                }
+            }
+            catch (IOException)
+            {
+                // Клиент закрыл соединение
+            }
+            catch (OperationCanceledException)
+            {
+                // Остановка сервера
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ОШИБКА] Сессия {remoteEndPoint}: {ex.Message}");
+            }
+            finally
+            {
+                Console.WriteLine($"[ОТКЛЮЧЕНИЕ] Клиент отключился: {remoteEndPoint}");
+            }
+        }
+
+        private static async Task WriteAsciiAsync(NetworkStream stream, string text, CancellationToken cancellationToken)
+        {
+            byte[] bytes = Encoding.ASCII.GetBytes(text);
+            await stream.WriteAsync(bytes, cancellationToken);
+            await stream.FlushAsync(cancellationToken);
+        }
+
+        private sealed class TelnetLineReader(NetworkStream stream)
+        {
+            private readonly NetworkStream _stream = stream;
+            private readonly byte[] _singleByte = new byte[1];
+            private bool _skipNextLfOrNul;
+
+            public async Task<string?> ReadLineAsync(bool echo, CancellationToken cancellationToken)
+            {
+                var sb = new StringBuilder();
+
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    int read = await _stream.ReadAsync(_singleByte, 0, 1, cancellationToken);
+                    if (read == 0)
+                        return sb.Length > 0 ? sb.ToString() : null;
+
+                    byte b = _singleByte[0];
+
+                    if (b == 0xFF)
+                    {
+                        await SkipTelnetIacAsync(cancellationToken);
+                        continue;
+                    }
+
+                    if (b == '\r')
+                    {
+                        _skipNextLfOrNul = true;
+                        if (echo)
+                            await WriteAsciiAsync(_stream, "\r\n", cancellationToken);
+                        return sb.ToString();
+                    }
+
+                    if (b == '\n')
+                    {
+                        if (_skipNextLfOrNul)
+                        {
+                            _skipNextLfOrNul = false;
+                            continue;
+                        }
+
+                        if (echo)
+                            await WriteAsciiAsync(_stream, "\r\n", cancellationToken);
+                        return sb.ToString();
+                    }
+
+                    if (b == '\0')
+                    {
+                        _skipNextLfOrNul = false;
+                        continue;
+                    }
+
+                    _skipNextLfOrNul = false;
+
+                    if (b == 0x08 || b == 0x7F)
+                    {
+                        if (sb.Length > 0)
+                        {
+                            sb.Length--;
+                            if (echo)
+                                await WriteAsciiAsync(_stream, "\b \b", cancellationToken);
+                        }
+                        continue;
+                    }
+
+                    if (b >= 0x20 && b <= 0x7E)
+                    {
+                        char ch = (char)b;
+                        sb.Append(ch);
+                        if (echo)
+                            await _stream.WriteAsync(_singleByte, 0, 1, cancellationToken);
+                    }
+                }
+
+                return null;
+            }
+
+            private async Task SkipTelnetIacAsync(CancellationToken cancellationToken)
+            {
+                int cmdRead = await _stream.ReadAsync(_singleByte, 0, 1, cancellationToken);
+                if (cmdRead == 0) return;
+
+                byte cmd = _singleByte[0];
+
+                // WILL (251), WONT (252), DO (253), DONT (254) имеют 1 дополнительный байт опции
+                if (cmd is 0xFB or 0xFC or 0xFD or 0xFE)
+                {
+                    await _stream.ReadAsync(_singleByte, 0, 1, cancellationToken);
+                }
+                // SB (250) — читаем до IAC SE (255, 240)
+                else if (cmd == 0xFA)
+                {
+                    bool prevWasIac = false;
+                    while (!cancellationToken.IsCancellationRequested)
+                    {
+                        int n = await _stream.ReadAsync(_singleByte, 0, 1, cancellationToken);
+                        if (n == 0) break;
+
+                        byte cur = _singleByte[0];
+                        if (prevWasIac && cur == 0xF0)
+                            break;
+
+                        prevWasIac = cur == 0xFF;
+                    }
+                }
+            }
+        }
+    }
+}
+</file>
+
+<file path="Signal.Server/Signal.ModemEmulator/Program.cs">
+using System.Net.Sockets;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using Signal.ModemEmulator.Models;
+using Signal.ModemEmulator.Services;
+
+const string ConfigFileName = "modem_config.json";
+
+var jsonOptions = new JsonSerializerOptions
+{
+    PropertyNameCaseInsensitive = true,
+    WriteIndented = true,
+    Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+};
+
+ModemConfig config;
+if (File.Exists(ConfigFileName))
+{
+    var raw = await File.ReadAllTextAsync(ConfigFileName);
+    config = JsonSerializer.Deserialize<ModemConfig>(raw, jsonOptions) ?? new ModemConfig();
+}
+else
+{
+    config = new ModemConfig();
+    await File.WriteAllTextAsync(ConfigFileName, JsonSerializer.Serialize(config, jsonOptions));
+    Console.WriteLine($"[КОНФИГ] Создан файл конфигурации по умолчанию: {ConfigFileName}");
+}
+
+// Поддержка переопределения параметров через аргументы CLI: --port 23 --ip 127.0.0.1 --mode nolock
+string? initialMode = null;
+for (int i = 0; i < args.Length - 1; i++)
+{
+    if (args[i].Equals("--port", StringComparison.OrdinalIgnoreCase) && int.TryParse(args[i + 1], out int parsedPort))
+        config.Port = parsedPort;
+    else if (args[i].Equals("--ip", StringComparison.OrdinalIgnoreCase))
+        config.ListenIp = args[i + 1];
+    else if (args[i].Equals("--login", StringComparison.OrdinalIgnoreCase))
+        config.Login = args[i + 1];
+    else if (args[i].Equals("--password", StringComparison.OrdinalIgnoreCase))
+        config.Password = args[i + 1];
+    else if (args[i].Equals("--mode", StringComparison.OrdinalIgnoreCase))
+        initialMode = args[i + 1];
+}
+
+var stateService = new ModemStateService(config);
+if (!string.IsNullOrWhiteSpace(initialMode))
+    ApplyModeByName(stateService, initialMode);
+
+var server = new TelnetModemServer(config, stateService);
+using var cts = new CancellationTokenSource();
+
+Console.CancelKeyPress += (_, e) =>
+{
+    e.Cancel = true;
+    cts.Cancel();
+};
+
+var serverTask = Task.Run(async () =>
+{
+    try
+    {
+        await server.StartAsync(cts.Token);
+    }
+    catch (SocketException ex)
+    {
+        Console.WriteLine($"[ОШИБКА] Не удалось открыть порт {config.Port}: {ex.Message}");
+        Console.WriteLine("[ПОДСКАЗКА] На Linux/macOS порт 23 требует sudo, либо запустите с другим портом: dotnet run -- --port 2323");
+        cts.Cancel();
+    }
+});
+
+PrintHelp();
+
+// Интерактивная консоль управления эмулятором
+while (!cts.Token.IsCancellationRequested)
+{
+    var line = Console.ReadLine();
+    if (line is null) break;
+
+    var parts = line.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
+    if (parts.Length == 0) continue;
+
+    var cmd = parts[0].ToLowerInvariant();
+    switch (cmd)
+    {
+        case "help":
+            PrintHelp();
+            break;
+
+        case "status":
+            Console.WriteLine($"--- Режим: {stateService.Mode} | Автодрейф: {(stateService.AutoDrift ? "ON" : "OFF")} ---");
+            foreach (var kv in stateService.GetSnapshot())
+                Console.WriteLine($"  <{stateService.ModemAddress}/{kv.Key}?  =>  >{stateService.ModemAddress}/{kv.Key}={kv.Value}");
+            break;
+
+        case "mode" when parts.Length >= 2:
+            if (ApplyModeByName(stateService, parts[1]))
+                Console.WriteLine($"[РЕЖИМ] Установлен режим: {stateService.Mode}");
+            else
+                Console.WriteLine("Доступные режимы: normal, nolock, warning, overheat");
+            break;
+
+        case "set" when parts.Length >= 3:
+            var metricKey = parts[1].ToUpperInvariant();
+            var metricVal = string.Join(' ', parts.Skip(2));
+            stateService.SetMetric(metricKey, metricVal);
+            Console.WriteLine($"[МЕТРИКА] {metricKey} зафиксирована = {metricVal}");
+            break;
+
+        case "clear" when parts.Length >= 2:
+            stateService.ClearOverride(parts[1]);
+            Console.WriteLine($"[МЕТРИКА] Ручное переопределение для {parts[1].ToUpperInvariant()} сброшено.");
+            break;
+
+        case "auto" when parts.Length >= 2:
+            stateService.AutoDrift = parts[1].Equals("on", StringComparison.OrdinalIgnoreCase);
+            Console.WriteLine($"[АВТОДРЕЙФ] {(stateService.AutoDrift ? "Включён" : "Выключен")}");
+            break;
+
+        case "exit":
+        case "quit":
+            cts.Cancel();
+            break;
+
+        default:
+            Console.WriteLine("Неизвестная команда. Введите 'help' для списка команд.");
+            break;
+    }
+}
+
+await serverTask;
+
+static bool ApplyModeByName(ModemStateService service, string name)
+{
+    switch (name.Trim().ToLowerInvariant())
+    {
+        case "normal":
+            service.SetMode(ModemSimulationMode.Normal);
+            return true;
+        case "nolock":
+            service.SetMode(ModemSimulationMode.NoLock);
+            return true;
+        case "warning":
+            service.SetMode(ModemSimulationMode.Warning);
+            return true;
+        case "overheat":
+            service.SetMode(ModemSimulationMode.Overheat);
+            return true;
+        default:
+            return false;
+    }
+}
+
+static void PrintHelp()
+{
+    Console.WriteLine("Команды управления эмулятором:");
+    Console.WriteLine("  status                  - показать текущие ответы модема на команды");
+    Console.WriteLine("  mode normal             - штатный режим (все показатели в норме)");
+    Console.WriteLine("  mode nolock             - потеря сигнала (EBN=99.9, BER=99.9)");
+    Console.WriteLine("  mode warning            - деградация сигнала (TMP=+34, EBN=5.2)");
+    Console.WriteLine("  mode overheat           - перегрев (TMP=+39, ошибка и алерт)");
+    Console.WriteLine("  set <CMD> <VAL>         - задать значение вручную (пример: set EBN 99.9)");
+    Console.WriteLine("  clear <CMD>             - вернуть автогенерацию для метрики");
+    Console.WriteLine("  auto on|off             - включить/выключить плавное изменение метрик");
+    Console.WriteLine("  exit                    - остановить эмулятор");
+}
+</file>
+
+<file path="Signal.Server/Signal.ModemEmulator/Signal.ModemEmulator.csproj">
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
 
 </Project>
 </file>
@@ -10028,6 +10784,7 @@ using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 using Signal.Server.Data.Models;
+using Microsoft.Extensions.Configuration;
 
 namespace Signal.Server.Data;
 
@@ -10072,7 +10829,22 @@ public partial class ApplicationDbContext : DbContext
     {
         if (!optionsBuilder.IsConfigured)
         {
-            optionsBuilder.UseNpgsql("Host=localhost;Port=5432;Database=signal_track_db;Username=user1;Password=123");
+            var basePath = File.Exists(Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json"))
+                ? Directory.GetCurrentDirectory()
+                : AppContext.BaseDirectory;
+
+            var configuration = new ConfigurationBuilder()
+                .SetBasePath(basePath)
+                .AddJsonFile("appsettings.json", optional: true)
+                .AddJsonFile("appsettings.Development.json", optional: true)
+                .AddEnvironmentVariables()
+                .Build();
+
+            var connectionString = configuration.GetConnectionString("DefaultConnection");
+            if (!string.IsNullOrWhiteSpace(connectionString))
+            {
+                optionsBuilder.UseNpgsql(connectionString);
+            }
         }
     }
 
@@ -11653,6 +12425,9 @@ namespace Signal.Server.Services
       "Microsoft.AspNetCore": "Warning"
     }
   },
+  "ConnectionStrings": {
+    "DefaultConnection": "Host=localhost;Port=5432;Database=signal_track_db;Username=user1;Password=123"
+  },
   "AllowedHosts": "*"
 }
 </file>
@@ -11695,8 +12470,10 @@ builder.Services.AddScoped<AuthService>();
 builder.Services.AddScoped<EquipmentService>();
 builder.Services.AddScoped<AuditLogService>();
 
-var connectionString = "Host=localhost;Port=5432;Database=signal_track_db;Username=user1;Password=123";
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Строка подключения 'DefaultConnection' не найдена в конфигурации.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseNpgsql(connectionString)); builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(connectionString));
 
 builder.Services.AddAuthentication(options =>
@@ -12045,6 +12822,7 @@ namespace Signal.Test
 <file path="Signal.Server/Signal.Server.slnx">
 <Solution>
   <Project Path="Signal.agent/Signal.agent.csproj" Id="2b011efe-6d60-4fba-b199-ff65142d846a" />
+  <Project Path="Signal.ModemEmulator/Signal.ModemEmulator.csproj" Id="3555d2e2-b959-424c-9afc-3e57371ce2b1" />
   <Project Path="Signal.Server/Signal.Server.csproj" />
   <Project Path="Signal.Test/Signal.Test.csproj" Id="e7a1f30e-2d91-4e55-adbd-46715beb112a" />
 </Solution>

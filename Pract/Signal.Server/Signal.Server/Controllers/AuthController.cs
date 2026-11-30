@@ -22,7 +22,7 @@ public class AuthController(AuthService authService, AuditLogService auditLogSer
         return int.TryParse(sub, out int id) ? id : null;
     }
 
-    private string? GetClientIp() => HttpContext.Connection.RemoteIpAddress?.ToString();
+    private string? GetClientIp() => AuditLogService.ResolveClientIp(HttpContext);
 
     [Authorize(Roles = "Администратор")]
     [HttpGet("{id}")]

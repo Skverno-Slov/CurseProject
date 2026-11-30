@@ -49,6 +49,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "ipAddress",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
