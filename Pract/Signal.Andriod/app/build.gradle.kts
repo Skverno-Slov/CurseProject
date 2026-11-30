@@ -5,6 +5,8 @@ plugins {
 
 android {
     namespace = "com.rtsr.signal"
+     //Ужас compileSdk = 36
+
     compileSdk {
         version = release(36)
     }

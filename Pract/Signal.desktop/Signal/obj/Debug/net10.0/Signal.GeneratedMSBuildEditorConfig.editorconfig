@@ -23,47 +23,47 @@ build_property.EnforceExtendedAnalyzerRules =
 build_property.EntryPointFilePath = 
 build_property._SupportedPlatformList = Linux,macOS,Windows
 build_property.RootNamespace = Signal
-build_property.ProjectDir = C:\Users\THUNDER\Documents\repos\rursach\Pract\Signal.desktop\Signal\
+build_property.ProjectDir = C:\temp\ispp31\CurseProject_Lukanin\Pract\Signal.desktop\Signal\
 build_property.EnableComHosting = 
 build_property.EnableGeneratedComInterfaceComImportInterop = 
 build_property.EffectiveAnalysisLevelStyle = 10.0
 build_property.EnableCodeStyleSeverity = 
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/App.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/App.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/AuditLogsPage.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/AuditLogsPage.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/EquipmentPage.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/EquipmentPage.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/EquipmentRedactorPage.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/EquipmentRedactorPage.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/JsonConfigPage.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/JsonConfigPage.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/LoginWindow.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/LoginWindow.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/MainWindow.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/MainWindow.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/ReadingTypeRedactorPage.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/ReadingTypeRedactorPage.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/ReadingTypesPage.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/ReadingTypesPage.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/SessionsPage.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/SessionsPage.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/SettingsWindow.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/SettingsWindow.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/UserRedactorPage.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/UserRedactorPage.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml
 
-[C:/Users/THUNDER/Documents/repos/rursach/Pract/Signal.desktop/Signal/Views/UsersPage.axaml]
+[C:/temp/ispp31/CurseProject_Lukanin/Pract/Signal.desktop/Signal/Views/UsersPage.axaml]
 build_metadata.AdditionalFiles.SourceItemGroup = AvaloniaXaml

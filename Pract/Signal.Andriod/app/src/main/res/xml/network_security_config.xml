@@ -3,6 +3,7 @@
     <domain-config cleartextTrafficPermitted="true">
         <!--TODO: реальный сертификат-->
         <domain includeSubdomains="false">10.175.173.134</domain>
+        <domain includeSubdomains="false">localhost</domain>
 
         <trust-anchors>
             <certificates src="@raw/signal" />

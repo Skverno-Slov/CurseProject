@@ -1,4 +1,5 @@
 [versions]
+old = "8.10.0"
 agp = "9.0.1"
 converterGsonVersion = "3.0.0"
 coreKtx = "1.18.0"

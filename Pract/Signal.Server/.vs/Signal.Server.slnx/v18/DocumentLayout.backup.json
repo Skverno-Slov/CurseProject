@@ -3,6 +3,14 @@
   "WorkspaceRootPath": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\",
   "Documents": [
     {
+      "AbsoluteMoniker": "D:0:0:{5BEC1D1D-27B4-2F95-C650-02D62A99FC3C}|Signal.Server\\Signal.Server.csproj|c:\\temp\\ispp31\\curseproject_lukanin\\pract\\signal.server\\signal.server\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{5BEC1D1D-27B4-2F95-C650-02D62A99FC3C}|Signal.Server\\Signal.Server.csproj|solutionrelative:signal.server\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{3555D2E2-B959-424C-9AFC-3E57371CE2B1}|Signal.ModemEmulator\\Signal.ModemEmulator.csproj|c:\\temp\\ispp31\\curseproject_lukanin\\pract\\signal.server\\signal.modememulator\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3555D2E2-B959-424C-9AFC-3E57371CE2B1}|Signal.ModemEmulator\\Signal.ModemEmulator.csproj|solutionrelative:signal.modememulator\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
       "AbsoluteMoniker": "D:0:0:{5BEC1D1D-27B4-2F95-C650-02D62A99FC3C}|Signal.Server\\Signal.Server.csproj|c:\\temp\\ispp31\\curseproject_lukanin\\pract\\signal.server\\signal.server\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
       "RelativeMoniker": "D:0:0:{5BEC1D1D-27B4-2F95-C650-02D62A99FC3C}|Signal.Server\\Signal.Server.csproj|solutionrelative:signal.server\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
     },
@@ -23,10 +31,6 @@
       "RelativeMoniker": "D:0:0:{3555D2E2-B959-424C-9AFC-3E57371CE2B1}|Signal.ModemEmulator\\Signal.ModemEmulator.csproj|solutionrelative:signal.modememulator\\services\\telnetmodemserver.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{3555D2E2-B959-424C-9AFC-3E57371CE2B1}|Signal.ModemEmulator\\Signal.ModemEmulator.csproj|c:\\temp\\ispp31\\curseproject_lukanin\\pract\\signal.server\\signal.modememulator\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{3555D2E2-B959-424C-9AFC-3E57371CE2B1}|Signal.ModemEmulator\\Signal.ModemEmulator.csproj|solutionrelative:signal.modememulator\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
       "AbsoluteMoniker": "D:0:0:{3555D2E2-B959-424C-9AFC-3E57371CE2B1}|Signal.ModemEmulator\\Signal.ModemEmulator.csproj|c:\\temp\\ispp31\\curseproject_lukanin\\pract\\signal.server\\signal.modememulator\\services\\modemstateservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{3555D2E2-B959-424C-9AFC-3E57371CE2B1}|Signal.ModemEmulator\\Signal.ModemEmulator.csproj|solutionrelative:signal.modememulator\\services\\modemstateservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
@@ -37,10 +41,6 @@
     {
       "AbsoluteMoniker": "D:0:0:{5BEC1D1D-27B4-2F95-C650-02D62A99FC3C}|Signal.Server\\Signal.Server.csproj|c:\\temp\\ispp31\\curseproject_lukanin\\pract\\signal.server\\signal.server\\data\\applicationdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{5BEC1D1D-27B4-2F95-C650-02D62A99FC3C}|Signal.Server\\Signal.Server.csproj|solutionrelative:signal.server\\data\\applicationdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{5BEC1D1D-27B4-2F95-C650-02D62A99FC3C}|Signal.Server\\Signal.Server.csproj|c:\\temp\\ispp31\\curseproject_lukanin\\pract\\signal.server\\signal.server\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{5BEC1D1D-27B4-2F95-C650-02D62A99FC3C}|Signal.Server\\Signal.Server.csproj|solutionrelative:signal.server\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
       "AbsoluteMoniker": "D:0:0:{5BEC1D1D-27B4-2F95-C650-02D62A99FC3C}|Signal.Server\\Signal.Server.csproj|c:\\temp\\ispp31\\curseproject_lukanin\\pract\\signal.server\\signal.server\\authoptions.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
@@ -236,7 +236,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 3,
+          "SelectedChildIndex": 12,
           "Children": [
             {
               "$type": "Bookmark",
@@ -244,7 +244,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 4,
+              "DocumentIndex": 6,
               "Title": "TelnetModemServer.cs",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.ModemEmulator\\Services\\TelnetModemServer.cs",
               "RelativeDocumentMoniker": "Signal.ModemEmulator\\Services\\TelnetModemServer.cs",
@@ -256,25 +256,26 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 5,
+              "DocumentIndex": 1,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.ModemEmulator\\Program.cs",
               "RelativeDocumentMoniker": "Signal.ModemEmulator\\Program.cs",
               "ToolTip": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.ModemEmulator\\Program.cs",
               "RelativeToolTip": "Signal.ModemEmulator\\Program.cs",
-              "ViewState": "AgIAAIIAAAAAAAAAAAAAAKUAAAABAAAAAAAAAA==",
+              "ViewState": "AgIAAC4AAAAAAAAAAAAAAKUAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-11-23T14:12:05.223Z"
+              "WhenOpened": "2026-11-23T14:12:05.223Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 2,
               "Title": "appsettings.json",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.Server\\appsettings.json",
               "RelativeDocumentMoniker": "Signal.Server\\appsettings.json",
               "ToolTip": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.Server\\appsettings.json",
               "RelativeToolTip": "Signal.Server\\appsettings.json",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAgAAABoAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAsAAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
               "WhenOpened": "2026-11-23T13:04:05.204Z",
               "EditorCaption": ""
@@ -305,7 +306,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 4,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.agent\\Program.cs",
               "RelativeDocumentMoniker": "Signal.agent\\Program.cs",
@@ -313,12 +314,11 @@
               "RelativeToolTip": "Signal.agent\\Program.cs",
               "ViewState": "AgIAADoBAAAAAAAAAAAgwD4BAAApAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-06-04T13:25:00.248Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-06-04T13:25:00.248Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 5,
               "Title": "DeviceConfig.cs",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.agent\\Models\\DeviceConfig.cs",
               "RelativeDocumentMoniker": "Signal.agent\\Models\\DeviceConfig.cs",
@@ -330,7 +330,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 7,
+              "DocumentIndex": 8,
               "Title": "ModemConfig.cs",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.ModemEmulator\\Models\\ModemConfig.cs",
               "RelativeDocumentMoniker": "Signal.ModemEmulator\\Models\\ModemConfig.cs",
@@ -342,7 +342,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 6,
+              "DocumentIndex": 7,
               "Title": "ModemStateService.cs",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.ModemEmulator\\Services\\ModemStateService.cs",
               "RelativeDocumentMoniker": "Signal.ModemEmulator\\Services\\ModemStateService.cs",
@@ -378,19 +378,20 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 9,
+              "DocumentIndex": 0,
               "Title": "Program.cs",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.Server\\Program.cs",
               "RelativeDocumentMoniker": "Signal.Server\\Program.cs",
               "ToolTip": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.Server\\Program.cs",
               "RelativeToolTip": "Signal.Server\\Program.cs",
-              "ViewState": "AgIAAAMAAAAAAAAAAAAAABYAAAAqAAAAAAAAAA==",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAkAAAAxAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-05-29T13:04:01.049Z"
+              "WhenOpened": "2026-05-29T13:04:01.049Z",
+              "EditorCaption": ""
             },
             {
               "$type": "Document",
-              "DocumentIndex": 8,
+              "DocumentIndex": 9,
               "Title": "ApplicationDbContext.cs",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.Server\\Data\\ApplicationDbContext.cs",
               "RelativeDocumentMoniker": "Signal.Server\\Data\\ApplicationDbContext.cs",
@@ -918,7 +919,7 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 3,
               "Title": "launchSettings.json",
               "DocumentMoniker": "C:\\temp\\ispp31\\CurseProject_Lukanin\\Pract\\Signal.Server\\Signal.Server\\Properties\\launchSettings.json",
               "RelativeDocumentMoniker": "Signal.Server\\Properties\\launchSettings.json",
@@ -926,8 +927,7 @@
               "RelativeToolTip": "Signal.Server\\Properties\\launchSettings.json",
               "ViewState": "AgIAAAYAAAAAAAAAAAAAABoAAABDAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
-              "WhenOpened": "2026-06-02T14:21:45.061Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-06-02T14:21:45.061Z"
             }
           ]
         }
