@@ -38,7 +38,12 @@
         "Command": "<0000/TTC?",
         "Name": "ttc",
         "Uncorrect": null,
-        "Annotations": null
+        "Annotations": {
+          "0": "AMI",
+          "1": "B8ZS",
+          "2": "B6ZS",
+          "3": "HDB3"
+        }
       }
     ]
   },
