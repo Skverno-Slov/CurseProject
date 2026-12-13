@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Signal.agent")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+f6c67e11f1b5de908ef7131fde04b5a28666e5d0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+1106394abfdc1f6a152986a88c35ec2045cd65fe")]
 [assembly: System.Reflection.AssemblyProductAttribute("Signal.agent")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Signal.agent")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
